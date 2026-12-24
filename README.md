@@ -8,7 +8,7 @@ Sites covered: Vimm's Lair, Ziperto, MyRealGames, Windows10Download and ETS2Worl
 
 **If you downloaded and ran anything from one of those sites on December 21 or 22, treat the PC as infected, even if this script finds nothing.** Take it offline, change your passwords from a different device, back up your files and reinstall Windows. The [Vimm's Lair moderator](https://vimm.net/bbs/?Post=40775) gives the same advice.
 
-The script finds known traces. It cannot prove a PC is clean, and it has not been run against the real malware. See [How it was tested](#how-it-was-tested).
+The script finds known traces. It cannot prove a PC is clean. It was tested in an isolated environment, against the malware's traces recreated from public research. It has not been run against the real malware. See [How it was tested](#how-it-was-tested).
 
 ## Run it
 
@@ -53,7 +53,7 @@ If you look by hand, Windows has its own scheduled task called `ProgramDataUpdat
 
 **On a real PC:** it ran on one clean Windows PC (Windows PowerShell 5.1). Every check ran, and nothing was flagged.
 
-**In a simulation:** it ran on PowerShell 7.4.22 on Linux, against harmless stand-ins for the traces the malware leaves.
+**In an isolated environment:** the traces the malware leaves on a PC were recreated from public research, using harmless stand-ins. The script then ran against them on PowerShell 7.4.22 on Linux. No real malware was used or rebuilt.
 
 | Test | Result |
 | --- | --- |
@@ -62,7 +62,7 @@ If you look by hand, Windows has its own scheduled task called `ProgramDataUpdat
 | Every trace planted at once | All 11 checks flagged |
 | Defender turned off | Reported as "could not check", not as clean |
 
-**What the simulation does not show:**
+**What the isolated test does not show:**
 
 - Windows features such as Task Scheduler, Defender and the registry were stand-ins, not the real thing.
 - Three spots in the script were changed so it could run there: the admin check, the drive list, and one of the three malware fingerprints, which was swapped for a harmless file's.
