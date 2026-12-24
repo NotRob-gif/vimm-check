@@ -76,4 +76,4 @@ Indicators are from these write-ups, as of December 23, 2026:
 - [StepSecurity: MopsStealer detection guidance](https://www.stepsecurity.io/blog/mops-stealer-detection-claude-developer-machines)
 - [Krakz: MopsStealer analysis](https://blog.krakz.fr/articles/mops/)
 
-Made by Jacob Borton with assistance from Claude.
+**Author:** Jacob Borton | **AI tools:** Claude
