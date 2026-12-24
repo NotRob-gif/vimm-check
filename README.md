@@ -75,3 +75,5 @@ Indicators are from these write-ups, as of December 23, 2026:
 - [Censys: analysis of the campaign](https://censys.com/blog/agentic-offensive-framework-rom-game-mod-malware/)
 - [StepSecurity: MopsStealer detection guidance](https://www.stepsecurity.io/blog/mops-stealer-detection-claude-developer-machines)
 - [Krakz: MopsStealer analysis](https://blog.krakz.fr/articles/mops/)
+
+Made with Claude.
