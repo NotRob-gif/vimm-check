@@ -1,0 +1,3 @@
+# Local reports can contain private paths, IPs and usernames.
+vimm-result.txt
+vimm-result-*.txt

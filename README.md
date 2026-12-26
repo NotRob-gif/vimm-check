@@ -1,79 +1,78 @@
 # vimm-check
 
-A PowerShell script that looks for traces of the malware that hacked download sites served on December 21 and 22, 2026. The malware is a variant of MopsStealer, which steals information and gives an attacker remote control of the PC.
+A standalone Windows PowerShell script for people who downloaded files from **Vimm's Lair, Ziperto, MyRealGames, Windows10Download or ETS2World** during the December 21–22, 2026 incident. It checks for three published malware samples and related signs of MopsStealer activity.
 
-Sites covered: Vimm's Lair, Ziperto, MyRealGames, Windows10Download and ETS2World.
+**If you ran a suspect download, treat the PC as compromised even if the scan finds nothing.** Disconnect the PC from the network. Use a trusted device to secure accounts, change passwords and revoke sessions. Plan a clean Windows reinstall. For a managed PC, contact your security team before making changes. See the [Vimm's Lair moderator's guidance](https://vimm.net/bbs/?Post=40775).
 
-## Read this first
+## Can it find a renamed file?
 
-**If you downloaded and ran anything from one of those sites on December 21 or 22, treat the PC as infected, even if this script finds nothing.** Take it offline, change your passwords from a different device, back up your files and reinstall Windows. The [Vimm's Lair moderator](https://vimm.net/bbs/?Post=40775) gives the same advice.
+Yes, if the file still contains the same bytes as one of the three known samples and the scanner can read it. The scanner checks file size first to avoid hashing every file on the drive. For a matching size it compares the full SHA-256 digest with the published digest for that size. **A filename or size match alone never produces an exact alert.**
 
-The script finds known traces. It cannot prove a PC is clean. It was tested in an isolated environment, against the malware's traces recreated from public research. It has not been run against the real malware. See [How it was tested](#how-it-was-tested).
+For example, renaming a matching file from `game.zip` to `update.dat` leaves its hash unchanged. Changing its contents or putting it inside a real archive can prevent a match. The scanner never extracts archives or runs the files it inspects.
 
-## Run it
+## Run a scan
 
-1. Download `vimm-check.ps1`.
-2. Open PowerShell with **Run as administrator**.
-3. Run this, changing the path if you saved it somewhere else:
+1. Save [vimm-check.ps1](vimm-check.ps1) in a local folder you trust. Review the script before giving it administrator rights. It does not need the tests or any additional downloads.
+2. On Windows, open **Windows PowerShell** as administrator. The script targets Windows PowerShell 5.1 or later.
+3. Run the command below. Adjust the path if you saved the script elsewhere.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "$HOME\Downloads\vimm-check.ps1"
+powershell.exe -NoProfile -File "$HOME\Downloads\vimm-check.ps1"
 ```
 
-It does not delete, change or upload anything. It saves a copy of its output as `vimm-result.txt` next to the script. That file contains file paths and your Windows username, so check it before you share it.
+If Windows blocks a downloaded script, consult [Microsoft's execution policy guidance](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies?view=powershell-5.1). On a personal PC, only after reviewing and trusting this scanner, you can use **Properties → Unblock** on the scanner file and run the command below. This sets the policy for that process only. Never unblock a suspect download. On a managed PC, follow your organization's policy.
 
-## What it checks
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "$HOME\Downloads\vimm-check.ps1"
+```
 
-| Check | What it looks for |
+The scanner does not stop processes, change Defender settings, delete files or upload results.
+
+The scan checks ready fixed and removable drives and may take several minutes. It saves `vimm-result.txt` beside the script. If that name already exists, the new report gets a timestamp. **Keep reports private.** They can include usernames, paths from multiple profiles, registry locations and IP addresses. The repository ignores these reports by default.
+
+## Read the results
+
+| Label | Meaning |
 | --- | --- |
-| Malware install folder | `C:\ProgramData\Windows\Microsoft`, where it puts a fake `RuntimeBroker.exe` |
-| Dropped files in C:\ProgramData | Randomly named programs that the loader and its add-ons leave there |
-| Malware startup tasks | The four scheduled tasks that restart it |
-| Fake RuntimeBroker running right now | A `RuntimeBroker` process outside `C:\Windows\System32` |
-| Malware active in memory | The named mutexes it holds while running |
-| Defender told to ignore ProgramData or Temp | The Defender exclusions it adds for itself |
-| Defender log | The same exclusions in Defender's history, even if they were removed later |
-| Fake installer was run (Prefetch) | Windows' own record that the installer was started |
-| Malware data in the registry | Where it stores its add-ons and server address |
-| Live connections to its servers | Its known IP addresses and ports |
-| Files from the hacked sites, or .exe files posing as zips | Zips, disc images and programs created since December 20, on all drives except system folders and AppData |
+| `[EXACT SHA256]` | The file contents match a published sample. Do not open it. This establishes file presence only. |
+| `[REVIEW]` | A suspicious indicator needs investigation. Examples include an unusual executable path, a matching task name or an archive name with an MZ header. Legitimate software can produce similar signs. |
+| `[CONTEXT]` | Weak evidence such as a download source, a similar installer name in Prefetch or a connection using a listed port. |
+| `[INCOMPLETE]` | A check or read failed. The summary counts all errors and displays details for the first ten. Existing findings remain visible. |
+| `[none]` | That individual system check finished without a match. |
 
-## Reading the results
+The summary shows the strongest finding and flags incomplete coverage separately. A list of up to 25 recent download candidates is included for reference. **A listed path is not automatically a finding.** No result proves a PC is clean. Do not terminate a suspicious `RuntimeBroker` process manually.
 
-- **`[ HIT]` under "Did it run on this PC?"** Treat the PC as infected. Do not end the fake `RuntimeBroker.exe` process, because that crashes Windows. Do not rely on a Defender scan either, because the malware excludes its own folders.
-- **`[ HIT]` only under "Is there a bad download sitting on disk?"** You have a suspect file, but nothing shows that it ran. Delete it without opening it.
-- **`[ ?? ]`** That check could not run. The usual reason is another antivirus replacing Defender.
-- **`[ ok ]`** That trace was not found.
+## Scope and limits
 
-It also lists up to 25 recent zips, disc images and programs that it checked, so you can spot anything you don't recognize.
-
-If you look by hand, Windows has its own scheduled task called `ProgramDataUpdater`. It is normal. The malware's task is `ProgramDataUpdate`, without the r.
-
-## How it was tested
-
-**On a real PC:** it ran on one clean Windows PC (Windows PowerShell 5.1). Every check ran, and nothing was flagged.
-
-**In an isolated environment:** the traces the malware leaves on a PC were recreated from public research, using harmless stand-ins. The script then ran against them on PowerShell 7.4.22 on Linux. No real malware was used or rebuilt.
-
-| Test | Result |
+| Check | Coverage |
 | --- | --- |
-| Clean PC with look-alike files and tasks | No false alarms |
-| One trace planted at a time (15 runs) | The right check flagged it every time, and no other check did |
-| Every trace planted at once | All 11 checks flagged |
-| Defender turned off | Reported as "could not check", not as clean |
+| Exact file matches | Readable files in scope, including `ProgramData\Windows\Microsoft` and accessible user `AppData` folders, regardless of name, extension or creation time. Hidden files are included. |
+| Recent downloads | Outside `ProgramData` and `AppData`, checks ZIP, 7Z, RAR, ISO and EXE files created since December 20, 2026 at 00:00 UTC. Checks the recorded download or referral hostname and looks for an MZ header under an archive or disc image name. Download metadata may be absent. |
+| Paths and activity | Installation folder, filename patterns directly under ProgramData, scheduled task names and actions, RuntimeBroker process paths, named mutexes and installer names in Prefetch. |
+| Defender and registry | Current exclusions, exclusion changes in available Defender event 5007 history, and selected WinRAR and EventSystem registry entries in loaded user hives. |
+| Connections | A snapshot of TCP connections, distinguishing listed addresses from port-only matches. Historical addresses may have changed owners. No probes are sent. |
 
-**What the isolated test does not show:**
+The general file walk skips network drives, offline entries, reparse points such as junctions, and these folders at each drive root: `Windows`, `Program Files`, `Program Files (x86)`, `WindowsApps`, `Recovery`, `System Volume Information` and `$Recycle.Bin`. The separate Prefetch check still reads Windows Prefetch. The report counts skipped links and offline entries separately from read errors.
 
-- Windows features such as Task Scheduler, Defender and the registry were stand-ins, not the real thing.
-- Three spots in the script were changed so it could run there: the admin check, the drive list, and one of the three malware fingerprints, which was swapped for a harmless file's.
-- The traces came from the published write-ups below. If a write-up is wrong or the malware changes, the script can miss it.
+A later variant, removed file, missing log, unloaded profile hive, file inside an archive or additional payload can go undetected. This is a focused incident check. It cannot determine everything that happened on the PC.
+
+## Tests
+
+Run [the regression tests](tests/Test-VimmCheck.ps1) from the repository root in a regular, non-administrator shell. They need no external test modules.
+
+```powershell
+powershell.exe -NoProfile -File .\tests\Test-VimmCheck.ps1
+```
+
+For PowerShell 7, use `pwsh -NoProfile -File ./tests/Test-VimmCheck.ps1`. The suite uses disposable, harmless files, substitutes a test hash in memory, and simulates Windows services. It tests actual file moves, same-size nonmatches, misleading URLs, missed reads, confidence labels, report handling and normal Windows look-alikes such as `ProgramDataUpdater`.
+
+On Windows, all 19 tests passed on PowerShell 7.7.0, including the NTFS alternate-stream test. Both scripts passed syntax checks in Windows PowerShell 5.1. The full suite could not run there because script execution was blocked.
+
+Before the Windows path fix, 19 tests passed on Linux with each of PowerShell 7.4.22 and 7.6.11. Linux runs a symbolic-link test in place of the Windows NTFS test. No live malware was used, and these checks do not measure a real-world detection rate.
 
 ## Sources
 
-Indicators are from these write-ups, as of December 23, 2026:
+- [Censys campaign analysis](https://censys.com/blog/agentic-offensive-framework-rom-game-mod-malware/) supplies the three size and SHA-256 pairs and the December incident details.
+- [StepSecurity detection guidance](https://www.stepsecurity.io/blog/mops-stealer-detection-claude-developer-machines) and [Krakz's analysis](https://blog.krakz.fr/articles/mops/) describe related Mops variants. Some checks cover that broader family, so a match does not establish which site a file came from.
 
-- [Censys: analysis of the campaign](https://censys.com/blog/agentic-offensive-framework-rom-game-mod-malware/)
-- [StepSecurity: MopsStealer detection guidance](https://www.stepsecurity.io/blog/mops-stealer-detection-claude-developer-machines)
-- [Krakz: MopsStealer analysis](https://blog.krakz.fr/articles/mops/)
-
-**Author:** Jacob Borton | **AI tools:** Claude
+**Author** Jacob Borton · **AI assistance** Claude and OpenAI Codex
