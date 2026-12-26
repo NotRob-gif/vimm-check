@@ -75,4 +75,4 @@ Before the Windows path fix, 19 tests passed on Linux with each of PowerShell 7.
 - [Censys campaign analysis](https://censys.com/blog/agentic-offensive-framework-rom-game-mod-malware/) supplies the three size and SHA-256 pairs and the December incident details.
 - [StepSecurity detection guidance](https://www.stepsecurity.io/blog/mops-stealer-detection-claude-developer-machines) and [Krakz's analysis](https://blog.krakz.fr/articles/mops/) describe related Mops variants. Some checks cover that broader family, so a match does not establish which site a file came from.
 
-**Author** Jacob Borton · **AI assistance** Claude and OpenAI Codex
+
