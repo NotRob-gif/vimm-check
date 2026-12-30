@@ -372,21 +372,51 @@ function Write-Summary {
     Say 'If you ran a suspect download, disconnect the PC, secure accounts from a trusted device and plan a Windows reinstall.'
 }
 
+function New-PrivateFile {
+    param([string]$Path)
+    # CreateNew prevents an elevated scan from overwriting existing files or links.
+    if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
+        return [IO.File]::Open($Path, 'CreateNew', 'Write', 'None')
+    }
+    # A report can list folders from every profile on the PC. Only this account,
+    # administrators and Windows itself may open it, whatever folder it is saved in.
+    $access = [Security.AccessControl.FileSecurity]::new()
+    $access.SetAccessRuleProtection($true, $false)
+    $account = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    foreach ($id in $account, 'S-1-5-32-544', 'S-1-5-18') {
+        $sid = [Security.Principal.SecurityIdentifier]::new($id)
+        $access.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid, 'FullControl', 'Allow'))
+    }
+    if ($PSVersionTable.PSEdition -eq 'Core') {
+        $file = [IO.FileInfo]::new($Path)
+        return [IO.FileSystemAclExtensions]::Create($file, 'CreateNew', 'Write', 'None', 4096, 'None', $access)
+    }
+    return [IO.FileStream]::new($Path, 'CreateNew', 'Write', 'None', 4096, 'None', $access)
+}
+
 function Save-ScanReport {
     param([string]$Directory)
-    # CreateNew prevents an elevated scan from overwriting existing files or links.
     $path = Join-Path $Directory 'vimm-result.txt'
     if ([IO.File]::Exists($path)) {
         $path = Join-Path $Directory ("vimm-result-{0}.txt" -f (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
     }
-    $output = [IO.File]::Open($path, 'CreateNew', 'Write', 'None')
+    $output = New-PrivateFile $path
     try {
         $text = ($script:Scan.Log -join [Environment]::NewLine) + [Environment]::NewLine
         $bytes = [Text.Encoding]::UTF8.GetBytes($text)
         $output.Write($bytes, 0, $bytes.Length)
     }
     finally { $output.Dispose() }
-    Write-Host "Saved to $path. Review private paths and usernames before sharing."
+    Write-Host "Saved to $path. Only this Windows account and administrators can open it."
+    Write-Host 'Review private paths and usernames before sharing.'
+}
+
+function Use-SystemModules {
+    # Windows loads some commands on first use. Take them only from folders that need
+    # administrator rights to change, so a file planted in the user's own module folder
+    # never runs in this elevated window.
+    $env:PSModulePath = [IO.Path]::Combine($PSHOME, 'Modules') + [IO.Path]::PathSeparator +
+        [IO.Path]::Combine([Environment]::SystemDirectory, 'WindowsPowerShell\v1.0\Modules')
 }
 
 function Invoke-VimmCheck {
@@ -410,6 +440,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         Write-Host 'This scanner requires Windows.' -ForegroundColor Yellow
         exit 1
     }
+    Use-SystemModules
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     $principal = [Security.Principal.WindowsPrincipal]::new($identity)
     if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {

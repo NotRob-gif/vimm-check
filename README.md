@@ -28,7 +28,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "$HOME\Downloads\v
 
 The scanner does not stop processes, change Defender settings, delete files or upload results.
 
-The scan checks ready fixed and removable drives and may take several minutes. It saves `vimm-result.txt` beside the script. If that name already exists, the new report gets a timestamp. **Keep reports private.** They can include usernames, paths from multiple profiles, registry locations and IP addresses. The repository ignores these reports by default.
+The scan checks ready fixed and removable drives and may take several minutes. It saves `vimm-result.txt` beside the script. If that name already exists, the new report gets a timestamp. Only the Windows account that ran the scan and administrators can open a report. **Keep reports private.** They can include usernames, paths from multiple profiles, registry locations and IP addresses. The repository ignores these reports by default.
 
 ## Read the results
 
@@ -66,7 +66,7 @@ powershell.exe -NoProfile -File .\tests\Test-VimmCheck.ps1
 
 For PowerShell 7, use `pwsh -NoProfile -File ./tests/Test-VimmCheck.ps1`. The suite uses disposable, harmless files, substitutes a test hash in memory, and simulates Windows services. It tests actual file moves, same-size nonmatches, misleading URLs, missed reads, confidence labels, report handling and normal Windows look-alikes such as `ProgramDataUpdater`.
 
-On Windows, all 19 tests passed on PowerShell 7.7.0, including the NTFS alternate-stream test. Both scripts passed syntax checks in Windows PowerShell 5.1. The full suite could not run there because script execution was blocked.
+GitHub runs the suite on Windows after every change. All 21 tests passed there on Windows PowerShell 5.1 and PowerShell 7.6.11, including the NTFS alternate-stream test, a report saved in a shared folder, and a module planted in the user's own folder.
 
 Before the Windows path fix, 19 tests passed on Linux with each of PowerShell 7.4.22 and 7.6.11. Linux runs a symbolic-link test in place of the Windows NTFS test. No live malware was used, and these checks do not measure a real-world detection rate.
 

@@ -317,6 +317,39 @@ try {
             }
         }
         else { $script:Skipped++; Write-Host 'SKIP  Windows NTFS metadata (temp drive is not NTFS)' }
+        Test-Case 'A report saved in a shared folder stays private' {
+            $sidType = [Security.Principal.SecurityIdentifier]
+            $shared = (New-Fixture 'shared/before.txt' 'text').DirectoryName
+            & icacls.exe $shared /grant '*S-1-1-0:(OI)(CI)(R)' | Out-Null
+            $plain = New-Fixture 'shared/plain.txt' 'text'
+            $open = @((Get-Acl -LiteralPath $plain.FullName).GetAccessRules($true, $true, $sidType).IdentityReference.Value)
+            Assert-Equal ($open -contains 'S-1-1-0') $true 'Everyone can open an ordinary file here'
+
+            Add-Finding Context 'private path'
+            Save-ScanReport $shared
+            $report = Join-Path $shared 'vimm-result.txt'
+            $acl = Get-Acl -LiteralPath $report
+            $mine = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+            $others = @($acl.GetAccessRules($true, $true, $sidType).IdentityReference.Value |
+                Where-Object { $_ -notin $mine, 'S-1-5-32-544', 'S-1-5-18' })
+            Assert-Equal $others.Count 0 'Nobody else can open the report'
+            Assert-Equal $acl.AreAccessRulesProtected $true 'Folder access is not inherited'
+            Assert-Equal ([IO.File]::ReadAllText($report).Trim()) '[CONTEXT] private path' 'This account can read it'
+        }
+        Test-Case 'Commands never load from a folder the user can change' {
+            $before = $env:PSModulePath
+            $planted = New-Fixture 'modules/PlantedCheck/PlantedCheck.psm1' 'function Get-PlantedCheck { 1 }'
+            try {
+                $env:PSModulePath = $planted.Directory.Parent.FullName + ';' + $before
+                Assert-Equal @(Get-Module -ListAvailable PlantedCheck).Count 1 'Module is visible before'
+                Use-SystemModules
+                Assert-Equal @(Get-Module -ListAvailable PlantedCheck).Count 0 'Module is out of reach after'
+                foreach ($name in 'Get-ScheduledTask','Get-NetTCPConnection','Get-CimInstance','Get-WinEvent') {
+                    Assert-Equal ([bool](Get-Command $name -ErrorAction SilentlyContinue)) $true "$name still loads"
+                }
+            }
+            finally { $env:PSModulePath = $before }
+        }
     }
     else {
         $script:Skipped++
